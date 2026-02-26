@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Snake - Infinito</title>
+    <style>
+        body { background: #0a0a0a; color: #fff; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
+        canvas { border: 4px solid #333; box-shadow: 0 0 30px rgba(0, 255, 127, 0.2); background: #000; }
+        .stats { position: absolute; top: 20px; display: flex; gap: 40px; background: rgba(0,0,0,0.8); padding: 15px 30px; border-radius: 50px; border: 1px solid #00ff7f; }
+        .stat-item { text-align: center; }
+        .label { font-size: 12px; color: #00ff7f; text-transform: uppercase; letter-spacing: 1px; }
+        .value { font-size: 28px; font-weight: bold; }
+        #msg { position: absolute; inset: 0; background: rgba(0,0,0,0.9); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 10; }
+        button { background: #00ff7f; color: #000; border: none; padding: 15px 40px; font-size: 20px; font-weight: bold; border-radius: 10px; cursor: pointer; transition: 0.3s; }
+        button:hover { transform: scale(1.1); box-shadow: 0 0 20px #00ff7f; }
+    </style>
+</head>
+<body>
+
+    <div class="stats">
+        <div class="stat-item">
+            <div class="label">Comidas Coletadas</div>
+            <div id="score" class="value">0</div>
+        </div>
+        <div class="stat-item">
+            <div class="label">Tamanho Atual</div>
+            <div id="size" class="value">1</div>
+        </div>
+    </div>
+
+    <div id="msg">
+        <h1 style="color:#ff4d4d; font-size: 50px;">BATIDA!</h1>
+        <p id="final-stats" style="font-size: 20px; margin-bottom: 30px;"></p>
+        <button onclick="resetGame()">JOGAR NOVAMENTE</button>
+    </div>
+
+    <canvas id="snakeCanvas" width="400" height="400"></canvas>
+
+    <script>
+        const canvas = document.getElementById("snakeCanvas");
+        const ctx = canvas.getContext("2d");
+        const box = 20; // Tamanho de cada quadrado
+
+        let snake = [{ x: 10 * box, y: 10 * box }];
+        let food = {
+            x: Math.floor(Math.random() * 19 + 1) * box,
+            y: Math.floor(Math.random() * 19 + 1) * box
+        };
+        let d;
+        let score = 0;
+        let gameRunning = true;
+
+        // Captura de movimentos
+        document.addEventListener("keydown", direction);
+        function direction(event) {
+            if (event.keyCode == 37 && d != "RIGHT") d = "LEFT";
+            else if (event.keyCode == 38 && d != "DOWN") d = "UP";
+            else if (event.keyCode == 39 && d != "LEFT") d = "RIGHT";
+            else if (event.keyCode == 40 && d != "UP") d = "DOWN";
+        }
+
+        function collision(head, array) {
+            for (let i = 0; i < array.length; i++) {
+                if (head.x == array[i].x && head.y == array[i].y) return true;
+            }
+            return false;
+        }
+
+        function draw() {
+            if (!gameRunning) return;
+
+            // Fundo
+            ctx.fillStyle = "#000";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Cobra
+            for (let i = 0; i < snake.length; i++) {
+                ctx.fillStyle = (i == 0) ? "#00ff7f" : "#00994d";
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "#00ff7f";
+                ctx.fillRect(snake[i].x, snake[i].y, box, box);
+                ctx.shadowBlur = 0;
+                
+                ctx.strokeStyle = "#000";
+                ctx.strokeRect(snake[i].x, snake[i].y, box, box);
+            }
+
+            // Comida (Neon Pink)
+            ctx.fillStyle = "#ff007f";
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = "#ff007f";
+            ctx.fillRect(food.x, food.y, box, box);
+            ctx.shadowBlur = 0;
+
+            // Posição antiga da cabeça
+            let snakeX = snake[0].x;
+            let snakeY = snake[0].y;
+
+            // Direção
+            if (d == "LEFT") snakeX -= box;
+            if (d == "UP") snakeY -= box;
+            if (d == "RIGHT") snakeX += box;
+            if (d == "DOWN") snakeY += box;
+
+            // Se comer a comida
+            if (snakeX == food.x && snakeY == food.y) {
+                score++;
+                document.getElementById("score").innerText = score;
+                document.getElementById("size").innerText = snake.length + 1;
+                food = {
+                    x: Math.floor(Math.random() * 19 + 1) * box,
+                    y: Math.floor(Math.random() * 19 + 1) * box
+                };
+            } else {
+                // Remove a cauda se não comeu
+                snake.pop();
+            }
+
+            // Nova cabeça
+            let newHead = { x: snakeX, y: snakeY };
+
+            // Regras de Game Over (Paredes ou próprio corpo)
+            if (snakeX < 0 || snakeX >= canvas.width || snakeY < 0 || snakeY >= canvas.height || collision(newHead, snake)) {
+                gameOver();
+            }
+
+            snake.unshift(newHead);
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById("msg").style.display = "flex";
+            document.getElementById("final-stats").innerText = `Você comeu ${score} vezes e atingiu um tamanho de ${snake.length}!`;
+        }
+
+        function resetGame() {
+            snake = [{ x: 10 * box, y: 10 * box }];
+            score = 0;
+            d = undefined;
+            gameRunning = true;
+            document.getElementById("score").innerText = "0";
+            document.getElementById("size").innerText = "1";
+            document.getElementById("msg").style.display = "none";
+            food = {
+                x: Math.floor(Math.random() * 19 + 1) * box,
+                y: Math.floor(Math.random() * 19 + 1) * box
+            };
+        }
+
+        // Velocidade do jogo (100ms = 10 frames por segundo)
+        let game = setInterval(draw, 100);
+    </script>
+</body>
+</html>
